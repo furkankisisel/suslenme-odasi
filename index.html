@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Süslenme Odası - İndir</title>
+<meta name="description" content="Giydirme, makyaj ve örgü oyunu. Android telefona indir ya da tarayıcıda oyna.">
+<meta name="theme-color" content="#a90f3d">
+<meta property="og:title" content="Süslenme Odası">
+<meta property="og:description" content="Giydirme, makyaj ve örgü oyunu.">
+<meta property="og:image" content="https://furkankisisel.github.io/suslenme-odasi/img/simge.png">
+<link rel="icon" href="img/simge.png"><link rel="apple-touch-icon" href="img/simge.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Yeseva+One&display=swap" rel="stylesheet">
+<style>
+:root{--v:#a90f3d;--k:#4b0d24;--z:#fff1f3;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+body{font:17px/1.55 Figtree,system-ui,sans-serif;color:var(--k);background:#f7a8bb;min-height:100vh}
+main{max-width:940px;margin:0 auto;padding:36px 20px 56px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center}
+h1,h2{font-family:"Yeseva One",Georgia,serif;font-weight:400}
+h1{font-size:clamp(42px,8vw,68px);line-height:1.08;color:var(--v)}
+h2{font-size:24px;margin-bottom:8px}
+.lead{font-size:19px;margin:14px 0 24px;max-width:34ch}
+.btn{display:block;text-decoration:none;border-radius:22px;padding:15px 24px;margin-bottom:12px;background:#fff;color:var(--k)}
+.btn b{display:block;font-size:21px;line-height:1.3}.btn span{font-size:15px}
+.btn.ana{background:var(--v);color:#fff}.btn:hover{filter:brightness(1.06)}
+.btn:focus-visible{outline:3px solid var(--k);outline-offset:3px}
+.shot{width:min(100%,330px);height:auto;display:block;margin:0 auto;border-radius:30px;border:7px solid #fff}
+.kart{grid-column:1/-1;background:var(--z);border-radius:26px;padding:24px 28px}
+ol{padding-left:22px}li{margin:7px 0}.ver{font-size:15px;margin-top:4px}
+.ios{display:none}.is-ios .ios{display:block}.is-ios .droid{display:none}
+@media(max-width:720px){main{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:26px}}
+</style>
+</head>
+<body>
+<main>
+<div>
+  <h1>Süslenme Odası</h1>
+  <p class="lead">Giydir, makyaj yap, kendi kazağını ör.</p>
+  <div id="links">
+    <a class="btn ana" id="apk" href="Suslenme-Odasi.apk" download><b>Android'e indir</b><span>APK, 2,4 MB, Android 8 ve üstü</span></a>
+    <a class="btn" id="oyna" href="oyna/"><b>Tarayıcıda oyna</b><span>iPhone, tablet ve bilgisayar için</span></a>
+  </div>
+  <p class="ver" id="ver"></p>
+</div>
+<img class="shot" src="img/ekran.jpg" alt="Oyundan bir görüntü: giyinme odasında duran karakter ve kıyafet seçenekleri" width="540" height="920">
+<section class="kart droid"><h2>Telefona kurulum</h2>
+  <ol><li>Android'e indir düğmesine dokun, inen dosyayı aç.</li><li>Telefon sorarsa tarayıcına "bilinmeyen uygulama yükleme" izni ver.</li><li>Yükle'ye dokun, bitince Aç.</li></ol>
+  <p style="margin-top:10px">Yeni sürüm çıkınca buradan indirip eskisinin üstüne kurabilirsin. Albümün ve ördüklerin silinmez.</p></section>
+<section class="kart ios"><h2>iPhone'da oynamak</h2>
+  <ol><li>Tarayıcıda oyna düğmesine dokun.</li><li>Safari'de Paylaş'a, sonra Ana Ekrana Ekle'ye dokun.</li><li>Oyunu artık ana ekrandan açabilirsin.</li></ol></section>
+</main>
+<script>
+const ua=navigator.userAgent;
+if(/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.body.classList.add('is-ios');
+if(!/Android/.test(ua)){const o=document.getElementById('oyna');document.getElementById('links').prepend(o);o.classList.add('ana');document.getElementById('apk').classList.remove('ana')}
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(v=>{document.getElementById('ver').textContent='Güncel sürüm: '+v.build+', '+new Date(v.date).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}).catch(()=>{});
+</script>
+</body>
+</html>
