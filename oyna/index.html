@@ -283,7 +283,7 @@ let hazir=false;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInt
 
 /* ---------- uygulama güncellemesi (yalnız Android uygulamasında, Ana.java çağırır) ---------- */
 window.gunVar=(b,not)=>{if($('gu').open)return;$('gub').textContent='Yeni sürüm var';$('gun').textContent=not||'Oyunun yeni bir sürümü hazır.';$('gup').hidden=true;$('gui').disabled=false;$('gui').textContent='Güncelle';$('gu').showModal()};
-window.gunIlerle=p=>{$('gup').hidden=false;$('gup').value=p;$('gun').textContent=p<100?'İndiriliyor: %'+p:'İndi. Telefon izin isterse izni açıp geri dön, sonra Güncelle’ye dokun. Kurulunca oyun kapanır, yeniden aç.';if(p>=100){$('gui').disabled=false;$('gui').textContent='Yeniden dene'}};
+window.gunIlerle=p=>{$('gup').hidden=false;$('gup').value=p;$('gun').textContent=p<100?'İndiriliyor: %'+p:'İndi. Telefon izin isterse izni açıp geri dön, sonra Güncelle’ye dokun. Kurulum yarım dakika sürebilir, bitince oyun kapanır. Yeniden aç.';if(p>=100){$('gui').disabled=false;$('gui').textContent='Yeniden dene'}};
 window.gunHata=t=>{$('gup').hidden=true;$('gun').textContent=t;$('gui').disabled=false;$('gui').textContent='Yeniden dene';if(!$('gu').open)$('gu').showModal()};
 $('gus').onclick=()=>$('gu').close();$('gui').onclick=()=>{if(!window.Uygulama)return;$('gui').disabled=true;window.gunIlerle(0);save();window.Uygulama.guncelle()};
 
