@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Süslenme odası, yeni çizim</title>
-<meta name="claude:search" content="Türkçe giydirme, makyaj ve örgü oyunu. Resimli kitap tarzında bir karakterin saçı, ten ve göz rengi, makyajı, kıyafetleri ve arkasındaki sahne değişir. Oyuncu kendi kazağını, beresini, atkısını ve eldivenini örer, yüklediği fotoğraftan kıyafet ya da kumaş alıp karaktere giydirir, görev yapar ve kombinleri albümde saklar.">
+<meta name="claude:search" content="Türkçe giydirme, makyaj ve örgü oyunu. Resimli kitap tarzında bir karakterin saçı, ten ve göz rengi, makyajı, kıyafetleri ve arkasındaki sahne değişir. Oyuncu kendi kazağını, beresini, atkısını ve eldivenini örer, sevdiği bir tabloyu ya da fotoğrafı kazak, elbise ve etek deseni yapar, görev yapar ve kombinleri albümde saklar.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Yeseva+One&display=swap" rel="stylesheet">
 <style>
 :root{--v:#a90f3d;--k:#4b0d24;--p:#ffd0da;--z:#fff1f3;color-scheme:light}
@@ -141,13 +141,62 @@ const ILM=9,SIRA=8,_t=[0,0,0];
 const desen=v=>{if(v.g){const C=v.c.map(hx);return (x,y)=>{const u=(x%ILM)/ILM,e=Math.abs(u-.5),yy=y+e*7,q=C[+v.g[((yy/SIRA|0)%12)*12+((x/ILM|0)%12)]],s=(.84+.2*Math.sin((yy%SIRA)/SIRA*3.14))*(e>.44||e<.05?.86:1);_t[0]=Math.min(255,q[0]*s);_t[1]=Math.min(255,q[1]*s);_t[2]=Math.min(255,q[2]*s);return _t}}
  const T=TX[v.f];if(!T)return ()=>[220,190,200];const z=v.z||110;return (x,y)=>{const i=((y%z)/z*256|0)*256+((x%z)/z*256|0);_t[0]=T[i*4];_t[1]=T[i*4+1];_t[2]=T[i*4+2];return _t}};
 const ES={corap_ayak:'corap',on_kivircik:'sac_kivircik',bluz_alt:'ust_bluz',eldiven_el:'eldiven'};
+/* ---------- görselden kıyafet ----------
+ görseli kıyafete tek parça oturtur: gövde, kolda kol yönünde devam, lastikler, kazakta ilmek.
+ Ölçüler katmanın kendi pikselleri. cx orta, g [üst, alt, yarı en], dik sol kol dikişi, kol [omuz, bilek], yaka/etek/man lastik yerleri */
+const YER={
+ ust_kazak:{cx:378,g:[60,492,193],dik:[[205,60],[230,140],[223,205],[225,305],[200,395],[189,450],[187,520]],kol:[[190,95],[112,470]],yaka:[272,484,36,106],etek:[482,16],man:[[66,456],[162,500]],ilmek:1},
+ ust_hirka:{cx:378,g:[55,410,180],dik:[[212,60],[228,130],[228,200],[232,320],[212,400],[208,480]],kol:[[195,95],[118,470]],yaka:[272,484,36,110],etek:[396,16],man:[[75,450],[160,490]],ilmek:1},
+ ust_kapson:{cx:378,g:[85,505,190],dik:[[205,80],[237,140],[231,210],[233,320],[203,420],[193,480],[190,540]],kol:[[190,100],[112,480]],yaka:[223,533,78,124],etek:[492,20],man:[[75,478],[150,500]],km:1,kenar:1,ac:[336,142,420,222]},
+ ust_tisort:{cx:378,g:[40,495,175],dik:[[240,40],[243,120],[238,190],[228,250],[204,500]],kol:[[215,70],[165,240]]},
+ ust_bluz:{cx:378,g:[40,500,170],dik:[[228,60],[238,150],[236,230],[243,290],[232,345],[228,700]],kol:[[200,90],[112,450]]},
+ ust_kot:{cx:378,g:[50,500,185],dik:[[205,70],[222,180],[225,300],[200,440],[195,500]],kol:[[190,100],[112,480]],km:1},
+ ust_kaban:{cx:378,g:[60,830,230],dik:[[200,70],[225,180],[228,350],[205,440],[187,500],[165,555],[100,800]],kol:[[195,100],[105,520]],km:2},
+ elb_kadife:{cx:378,g:[60,850,290],dik:[[205,50],[229,119],[241,205],[250,327],[248,372],[180,540],[85,800]],kol:[[205,90],[100,480]],kemer:[318,357,128],km:1,kenar:1},
+ elb_yazlik:{cx:378,el:[380,690,250],g:[60,1000,290],dik:[[240,50],[238,180],[240,250],[255,330],[250,360],[0,420]],kol:[[215,70],[160,240]]},
+ elb_balo:{cx:494,g:[150,1280,420],dik:[[370,60],[355,180],[365,270],[380,330],[0,420]],kol:[[330,80],[270,250]],km:2},
+ alt_pilise:{cx:267,g:[30,590,265]},alt_cicek:{puan:1,cx:267,g:[20,630,265]},alt_ekose:{puan:1,kenar:1,cx:235,g:[10,305,235]},alt_kotpan:{cx:378,g:[20,815,195],en:212},alt_esofman:{cx:188,g:[20,660,180],etek:[655,0]},alt_sort:{cx:186,g:[20,315,185]}};
+const TI={},TH={},TO={};
+/* kıyafetin görselden bağımsız kısmı: pay (A), yumuşak ışık (Q), çizgi (Z) */
+const tabloHaz=(n,p,w,h)=>{if(TH[n])return TH[n];const b0=ES[n]||n,Y=YER[b0],N=w*h,tm=mask('ten_'+n),km=mask('k_'+n),L=new Float32Array(N),A=new Float32Array(N),Z=new Float32Array(N),E=new Float32Array(N),ic=(k,x,y)=>k&&x>k[0]&&x<k[2]&&y>k[1]&&y<k[3],l0=V.lum[n]||V.lum[b0],koyu=l0<110;
+ for(let j=0;j<N;j++){const i=j*4,x=j%w,y=j/w|0;L[j]=L3(p[i],p[i+1],p[i+2]);let a=p[i+3]>8?(tm?1-tm[j]/255:1):0;if(Y.el&&y>Y.el[0]&&y<Y.el[1]&&Math.abs(x-Y.cx)>Y.el[2])a=0;E[j]=a>.5&&p[i+3]>110?1:0;
+  if(Y.km&&km&&!(Y.km==1&&L[j]<l0*(koyu?1.1:.62))&&!ic(Y.ac,x,y))a*=km[j]/255;if(Y.en&&Math.abs(x-Y.cx)>Y.en)a=0;A[j]=a}
+ if(tm)for(let y=4;y<h-4;y++)for(let x=4;x<w-4;x++){const j=y*w+x;if(A[j]>0&&L[j]<l0*.72&&y>(Y.man?Y.man[0][1]+25:120)){let t=0;for(let q=-4;q<5&&!t;q++)t=tm[j+q]>127||tm[j+q*w]>127;if(t)A[j]=0}}
+ let a=new Float32Array(N),b=new Float32Array(N);for(let j=0;j<N;j++)if(A[j]>.5&&L[j]>l0*(koyu?.5:.68)&&(koyu||L[j]<l0*1.2)&&!(km&&!koyu&&km[j]<200&&Y.km!=2)){a[j]=L[j];b[j]=1}
+ const bl=(s,r)=>{const t=new Float32Array(N),u=new Float32Array(N);for(let y=0;y<h;y++){let q=0;for(let x=-r;x<w;x++){if(x+r<w)q+=s[y*w+x+r];if(x-r-1>=0)q-=s[y*w+x-r-1];if(x>=0)t[y*w+x]=q}}for(let x=0;x<w;x++){let q=0;for(let y=-r;y<h;y++){if(y+r<h)q+=t[(y+r)*w+x];if(y-r-1>=0)q-=t[(y-r-1)*w+x];if(y>=0)u[y*w+x]=q}}return u};
+ for(let q=0;q<2;q++){a=bl(a,6);b=bl(b,6)}
+ const Q=new Float32Array(N);for(let j=0;j<N;j++){const sm=b[j]>.5?a[j]/b[j]:l0;Q[j]=sm/l0;if(!Y.ilmek&&!Y.puan&&L[j]>l0*.62&&!(km&&km[j]<200)&&!ic(Y.ac,j%w,j/w|0)){Q[j]=Q[j]*.25+.75*L[j]/l0}Z[j]=ic(Y.ac,j%w,j/w|0)?0:Math.max(0,Math.min(1,(.74-L[j]/sm)/.24));L[j]/=l0}
+ if(Y.kenar){const f=bl(E,3);for(let j=0;j<N;j++)Z[j]=Math.max(Z[j]*(Y.puan?.2:koyu?.6:1),Math.max(0,Math.min(1,(.9-f[j]/49)/.22)))}
+ return TH[n]={A,L,Q,Z,koyu}};
+/* görselin kıyafet ölçüsünde hazırlanmış hali, son birkaçı saklanır */
+const tabloOlc=(id,k)=>{const a=id+'|'+k.toFixed(3);if(TO[a])return TO[a];const T=TI[id],w=Math.max(2,Math.round(T.width*k)),h=Math.max(2,Math.round(T.height*k)),e=mk(w,h),g=e.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(T,0,0,w,h);const K=Object.keys(TO);if(K.length>3)delete TO[K[0]];return TO[a]={w,h,d:g.getImageData(0,0,w,h).data}};
+const tabloBoy=(n,o)=>{const Y=YER[n],T=TI[o.t];return Math.max((Y.g[1]-Y.g[0])/T.height,2*Y.g[2]/T.width)*(o.z||1)};
+const tablo=(p,w,h,n,o)=>{const b0=ES[n]||n,Y=YER[b0];if(!Y||!TI[o.t])return;const {A,L,Q,Z,koyu}=tabloHaz(n,p,w,h),ox=V.L[n][0]-V.L[b0][0],oy=V.L[n][1]-V.L[b0][1],ilmek=Y.ilmek&&!o.d,IW=5.2,IH=4.5,
+ o1=tabloBoy(b0,o),kucuk=Math.min(ilmek?.42:1,1500/Math.max(TI[o.t].width*o1,TI[o.t].height*o1)),T=tabloOlc(o.t,o1*kucuk),D=T.d,iw=T.w,ih=T.h,[g0,g1,gw]=Y.g,GH=g1-g0,mx=iw*(.5+(o.x||0)),my=ih*(.5+(o.y||0)),c=[0,0,0];
+ const al=(u,v)=>{let x=(u*kucuk+mx)%(2*iw),y=((v-GH/2)*kucuk+my)%(2*ih);if(x<0)x+=2*iw;if(y<0)y+=2*ih;if(x>=iw)x=2*iw-x;if(y>=ih)y=2*ih-y;const x0=Math.min(iw-1,x|0),y0=Math.min(ih-1,y|0),x1=Math.min(iw-1,x0+1),y1=Math.min(ih-1,y0+1),fx=x-x0,fy=y-y0,a=(y0*iw+x0)*4,b=(y0*iw+x1)*4,d=(y1*iw+x0)*4,e=(y1*iw+x1)*4;for(let k=0;k<3;k++)c[k]=(D[a+k]*(1-fx)+D[b+k]*fx)*(1-fy)+(D[d+k]*(1-fx)+D[e+k]*fx)*fy};
+ const serit=(v,m)=>{const r=[0,0,0];for(let i=0;i<40;i++){al((i/39-.5)*1.8*gw,v);for(let k=0;k<3;k++)r[k]+=c[k]/40*m}return r},ust=serit(GH*.06,1),alt=serit(GH*.95,1),orta=serit(GH*.4,.6);
+ let ex=0,ey=1;if(Y.kol){const [[a,b],[d,e]]=Y.kol,l=Math.hypot(d-a,e-b);ex=(d-a)/l;ey=(e-b)/l}
+ const dik=y=>{const P=Y.dik;if(!P)return -1e4;if(y<=P[0][1])return P[0][0];for(let i=1;i<P.length;i++)if(y<P[i][1]){const a=P[i-1],b=P[i];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])}return P[P.length-1][0]};
+ for(let yy=0;yy<h;yy++){const y=yy+oy,dk=dik(y),yr=Y.cx-dk+30,uk=(Y.cx-dk)*(1+.1*((Y.cx-dk)/yr)**2),qk=((Y.cx-dk)/yr)**2;for(let xx=0;xx<w;xx++){const j=yy*w+xx,a=A[j];if(a<.03)continue;const i=j*4,x=xx+ox,X=x-Y.cx,aX=Math.abs(X),sol=X<0?-1:1,ax=Y.cx-aX,kol=ax<dk;let R=null,m=1;
+  if(Y.yaka){const [y0,y1,yt,yb]=Y.yaka,q=(x-(y0+y1)/2)/((y1-y0)/2);if(q>-1&&q<1&&y<yt+(yb-yt)*Math.sqrt(1-q*q)||(Y.yaka[3]>115&&y<yt))R=ust}
+  if(!R&&!kol&&Y.etek&&y>Y.etek[0]+Y.etek[1]*(1-(X/190)**2))R=alt;
+  if(!R&&kol&&Y.man){const [[a0,b0],[a1,b1]]=Y.man;if(y>b0+(b1-b0)*(ax-a0)/(a1-a0))R=alt}
+  if(!R&&Y.kemer&&aX<Y.kemer[2]){const s=13*(1-(X/Y.kemer[2])**2);if(y>Y.kemer[0]+s&&y<Y.kemer[1]+s)R=orta}
+  if(R){c[0]=R[0];c[1]=R[1];c[2]=R[2]}else{let u,v,s,t;
+   if(kol){const rx=ax-Y.kol[0][0],ry=y-Y.kol[0][1];s=rx*ey-ry*ex;t=rx*ex+ry*ey;u=uk+(dk-ax)*ey;v=y-g0-12*(1-qk)+(ax-dk)*ex}else{const q=Math.min(1,aX/yr);u=aX*(1+.1*q*q);v=y-g0-12*(1-q*q);s=-aX;t=v}
+   if(ilmek){const col=Math.floor(s/IW),f=s/IW-col,e=Math.abs(f-.5)*2,tt=t+e*IH*.62,row=Math.floor(tt/IH),r=tt/IH-row;u-=(col+.5)*IW-s;v+=(row+.5)*IH-IH*.31-t;m=.8+.27*Math.sin(Math.PI*r)-(e>.86?.13:0)-(e<.14?.1:0)}
+   al(sol*u,v)}
+  let k=R?L[j]:Q[j];k=koyu?1+(k-1)*(k<1?1.15:.7):k**1.35;k=Math.max(.42,Math.min(koyu?1.3:1.14,k));const q=k*(R?1:1-.72*Z[j])*m,ek=k>1?(k-1)*60:0;
+  for(let z=0;z<3;z++)p[i+z]+=(Math.min(255,c[z]*q+ek)-p[i+z])*a}}};
+const tabloYukle=async id=>{TI[id]=await load(foto[id].src)};
+
 const C={};
 const corR=s=>s.ov.corap?s.ov.corap.c[0]:REN.corap[s.r.corap||0].s;
 const kat=(n,s=S,ov,yer=n)=>{const b=ES[n]||n,ri=s.r[b]||0,sac=b.startsWith('sac_'),deri=!!V.M['ten_'+n]||n=='ayak'||n=='bacak',ten=deri?s.ten:0,ct=s.cor&&n.startsWith('ayk_')&&deri?corR(s):0;ov=ov===undefined?s.ov[b]:ov;
  const key=[n,ri,ten,sac?s.goz:0,ct,ov?JSON.stringify(ov):0].join('|');if(C[yer]?.k==key)return C[yer].c;
  const [x,y,w,h]=V.L[n],e=mk(w,h),g=e.getContext('2d',{willReadFrequently:true});g.drawImage(IM[n],0,0);const o=(REN[b]||[])[ri],bo=o&&(o.h||o.d);
  if(ov||bo||ten||ct||(sac&&s.goz)){const I=g.getImageData(0,0,w,h),p=I.data,l0=V.lum[n]||V.lum[b],tm=mask('ten_'+n);
-  if(ov){let m=null;if(n=='ust_kaban'||n=='ust_kot'||n=='elb_kadife')m=mask('k_'+n);else if(tm)m=tm.map(v=>255-v);boya(p,m,l0,ov.k?{h:ov.k}:{f:desen(ov)},w,x,y)}
+  if(ov&&ov.t)tablo(p,w,h,n,ov);else if(ov){let m=null;if(n=='ust_kaban'||n=='ust_kot'||n=='elb_kadife')m=mask('k_'+n);else if(tm)m=tm.map(v=>255-v);boya(p,m,l0,ov.k?{h:ov.k}:{f:desen(ov)},w,x,y)}
   else if(bo)boya(p,sac?mask(n):mask('k_'+n),l0,o,w,x,y);
   if(ct)boya(p,tm,215,{h:ct},w,x,y);else if(ten)tenle(p,tm,TEN[ten]);
   if(sac&&s.goz&&n==b){const [gx,gy,gw,gh]=V.M.goz,M=mask('goz'),m=new Uint8Array(w*h);for(let q=0;q<gh;q++)for(let z=0;z<gw;z++)m[(q+gy-y)*w+z+gx-x]=M[q*gw+z];boya(p,m,V.lum.goz*1.25,GOZ[s.goz],w,x,y)}
@@ -187,12 +236,20 @@ const giy={ust:(s,n)=>{s.ust=n;s.elb=0;kesSil(s,'ust','elbise')},alt:(s,n)=>{s.a
 const CT={elbise:['Elbise',[513,612,500,810]],ust:['Üst',[513,612,470,450]],alt:['Alt',[513,950,360,740]],dis:['Ceket',[513,606,500,600]],ayak:['Ayakkabı',[513,1745,280,145]],sapka:['Şapka',[513,40,350,230]],canta:['Çanta',[815,1190,190,260]],taki:['Takı',[513,620,150,120]]};
 const SIRA_K=['alt','ust','elbise','ayak','dis','taki','canta','sapka'];
 const FSL=[['ust','Üst'],['alt','Alt'],['elb','Elbise']];
-const hazirla=async id=>{const f=foto[id],i=await load(f.src);if(f.k=='kes'){FI[id]=i;return}const e=mk(256,256),g=e.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0,256,256);TX[id]=g.getImageData(0,0,256,256).data};
+const hazirla=async id=>{const f=foto[id],i=await load(f.src);if(f.k=='tablo'){TI[id]=i;return}if(f.k=='kes'){FI[id]=i;return}const e=mk(256,256),g=e.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0,256,256);TX[id]=g.getImageData(0,0,256,256).data};
 const kesGiy=(s,id)=>{const f=foto[id];if(s.kes.some(k=>k.id==id)){s.kes=s.kes.filter(k=>k.id!=id);return}kesSil(s,f.t);if(f.t=='sapka')delete s.ov.bere;if(f.t=='elbise')kesSil(s,'ust','alt');if(f.t=='ust'||f.t=='alt')kesSil(s,'elbise');
  const [x,y,w,h]=CT[f.t][1],k=Math.min(w/f.w,h/f.h);s.kes.push({id,x,y:y+f.h*k/2,w:f.w*k,h:f.h*k,s:1,e:1,r:0});s.kes.sort((a,b)=>SIRA_K.indexOf(foto[a.id]?.t)-SIRA_K.indexOf(foto[b.id]?.t))};
 const kumGiy=(s,id,sl)=>{if(sl=='elb'){if(!s.elb)giy.elb(s,'elb_yazlik')}else if(s.elb||kesT(s,'elbise',sl))giy[sl](s,s[sl]);if(sl=='alt'&&['alt_ekose','alt_cicek'].includes(s.alt))s.alt='alt_pilise';s.ov[s[sl]]={f:id,z:s.ov[s[sl]]?.z||110}};
-const kullanan=id=>album.some(a=>a.s.kes.some(k=>k.id==id)||Object.values(a.s.ov).some(o=>o.f==id));
-const fotoSil=id=>{push();S.kes=S.kes.filter(k=>k.id!=id);for(const k in S.ov)if(S.ov[k].f==id)delete S.ov[k];hist=[];if(kullanan(id))foto[id].x=1;else delete foto[id];if(selK==id)selK=null;all()};
+const kullanan=id=>album.some(a=>a.s.kes.some(k=>k.id==id)||Object.values(a.s.ov).some(o=>o.f==id||o.t==id));
+const fotoSil=id=>{push();S.kes=S.kes.filter(k=>k.id!=id);for(const k in S.ov)if(S.ov[k].f==id||S.ov[k].t==id)delete S.ov[k];hist=[];if(kullanan(id))foto[id].x=1;else delete foto[id];if(selK==id)selK=null;if(tId==id)tId=null;all()};
+/* görselden kıyafet: seçilen görsel kıyafetin kumaşı olur */
+let tId=null,tN='ust_kazak';
+const giyik=(s,n)=>s[n.slice(0,3)]==n&&(n.startsWith('elb')||!s.elb)&&!kesT(s,'elbise',n.slice(0,3));
+const tabloGiy=(s,id,n)=>{const sl=n.slice(0,3);if(!giyik(s,n))giy[sl](s,n);const o=s.ov[n];s.ov[n]=o&&o.t==id?o:{t:id,x:0,y:0,z:1};tId=id;tN=n;fSlot=sl};
+const tabloAl=async file=>{if(!file||!/^image\//.test(file.type)){say('Bu dosya bir görsel değil.',3000);return}if(Object.values(foto).filter(f=>!f.x).length>=24){say('En çok 24 görsel saklanabiliyor. Önce birini sil.',4000);return}
+ const u=URL.createObjectURL(file);try{const i=await load(u),k=Math.min(1,900/Math.max(i.naturalWidth,i.naturalHeight)),e=mk(Math.max(1,Math.round(i.naturalWidth*k)),Math.max(1,Math.round(i.naturalHeight*k))),g=e.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,e.width,e.height);g.imageSmoothingQuality='high';g.drawImage(i,0,0,e.width,e.height);
+  const id='f'+Date.now();foto[id]={k:'tablo',...enc(e,800)};await hazirla(id);tab='kiyafet';alt='foto';act(s=>tabloGiy(s,id,tN));$('bd').scrollTop=0;say('Karakterin üstünde parmağınla kaydırıp yerini ayarla.',4000)}
+ catch(e){say('Bu görsel açılamadı. JPG ya da PNG dene.',4000)}finally{URL.revokeObjectURL(u)}};
 let ed=null;
 const openPhoto=file=>{if(!file||!/^image\//.test(file.type)){say('Bu dosya bir görsel değil',3000);return}
  const im=new Image(),u=URL.createObjectURL(file);im.onerror=()=>{URL.revokeObjectURL(u);say('Bu görsel açılamadı. JPG ya da PNG dene.',4000)};
@@ -237,13 +294,13 @@ const finish=async()=>{const id='f'+Date.now();if(Object.values(foto).filter(f=>
  else{const z=ed.z,x=ed.cx-z/2,y=ed.cy-z/2,e=mk(256,256),g=e.getContext('2d',{willReadFrequently:true});for(const [a,b] of[[1,1],[-1,1],[1,-1],[-1,-1]]){g.setTransform(a,0,0,b,a<0?256:0,b<0?256:0);g.drawImage(ed.src,x,y,z,z,0,0,128.5,128.5)}
   foto[id]={k:'kumas',c:ort(g.getImageData(0,0,128,128).data),...enc(e,256)}}
  await hazirla(id);$('ed').close();tab='kiyafet';alt='foto';selK=kes?id:null;act(s=>kes?kesGiy(s,id):kumGiy(s,id,fSlot));if(kes)say('Karakterin üstünde sürükleyip yerine oturt.',3600)};
-addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();openPhoto(f)}});
-$('stage').addEventListener('dragover',e=>e.preventDefault());$('stage').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])openPhoto(e.dataTransfer.files[0])});
+addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();tabloAl(f)}});
+$('stage').addEventListener('dragover',e=>e.preventDefault());$('stage').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])tabloAl(e.dataTransfer.files[0])});
 const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
-let kd=null;
-$('stage').addEventListener('pointerdown',e=>{if(tab!='kiyafet'||alt!='foto'||e.target.closest('button'))return;const q=at(e),k=[...S.kes].reverse().find(k=>Math.abs(q[0]-k.x)<k.w*k.s/2&&Math.abs(q[1]-k.y)<k.h*k.s*k.e/2)||S.kes.find(k=>k.id==selK);if(!k)return;e.preventDefault();push();selK=k.id;kd={k,q,x:k.x,y:k.y};$('stage').setPointerCapture(e.pointerId)});
-$('stage').addEventListener('pointermove',e=>{if(!kd)return;const q=at(e);kd.k.x=kd.x+q[0]-kd.q[0];kd.k.y=kd.y+q[1]-kd.q[1];ciz(G,S)});
-for(const n of['pointerup','pointercancel'])$('stage').addEventListener(n,()=>{if(kd){kd=null;all()}});
+let kd=null,td=null,tr=0;const tCiz=()=>{if(!tr)tr=requestAnimationFrame(()=>{tr=0;ciz(G,S)})};
+$('stage').addEventListener('pointerdown',e=>{if(tab!='kiyafet'||alt!='foto'||e.target.closest('button'))return;const q=at(e),k=[...S.kes].reverse().find(k=>Math.abs(q[0]-k.x)<k.w*k.s/2&&Math.abs(q[1]-k.y)<k.h*k.s*k.e/2)||S.kes.find(k=>k.id==selK),tb=()=>[tN,...giyili(S)].find(n=>S.ov[n]?.t&&giyik(S,n)&&q[1]>V.L[n][1]&&q[1]<V.L[n][1]+V.L[n][3])||[tN,...giyili(S)].find(n=>S.ov[n]?.t&&giyik(S,n));if(!k){const n=tb();if(!n)return;e.preventDefault();push();const degis=tN!=n;tN=n;fSlot=n.slice(0,3);tId=S.ov[n].t;const o=S.ov[n],T=TI[o.t],b=tabloBoy(n,o);td={o,q,x:o.x||0,y:o.y||0,w:T.width*b,h:T.height*b,degis};$('stage').setPointerCapture(e.pointerId);return}e.preventDefault();push();selK=k.id;kd={k,q,x:k.x,y:k.y};$('stage').setPointerCapture(e.pointerId)});
+$('stage').addEventListener('pointermove',e=>{if(td){const q=at(e);td.o.x=+(td.x-(q[0]-td.q[0])/td.w).toFixed(4);td.o.y=+(td.y-(q[1]-td.q[1])/td.h).toFixed(4);tCiz();return}if(!kd)return;const q=at(e);kd.k.x=kd.x+q[0]-kd.q[0];kd.k.y=kd.y+q[1]-kd.q[1];ciz(G,S)});
+for(const n of['pointerup','pointercancel'])$('stage').addEventListener(n,()=>{if(td){if(td.o.x==td.x&&td.o.y==td.y&&!td.degis)hist.pop();td=null;all()}if(kd){kd=null;all()}});
 
 /* ---------- örgü ---------- */
 const KT={kazak:['Kazak','ust_kazak',24,'ust'],etek:['Etek','alt_pilise',22,'alt'],elbise:['Elbise','elb_kadife',30,'elb'],corap:['Çorap','corap',20,'cor'],bere:['Bere','bere',14,'aks'],atki:['Atkı','atki',18,'aks'],eldiven:['Eldiven','eldiven',12,'aks']};
@@ -271,7 +328,7 @@ addEventListener('resize',()=>{if(tab=='orgu')orguMasa()});
 
 /* ---------- görev ve albüm ---------- */
 const giyili=s=>s.elb?[s.elb]:[s.ust,s.alt];
-const GOREV=[['Balo salonunda balo elbisesi giydir',s=>s.bg=='balo'&&s.elb=='elb_balo'],['Kış kombini yap: kaban ve kürklü çizme',s=>!s.elb&&s.ust=='ust_kaban'&&s.ayk=='ayk_kis'],['Parkta papatyalı bir şey giydir',s=>s.bg=='park'&&giyili(s).some(n=>['ust_hirka','elb_yazlik'].includes(n))],['Deniz kenarına sandaletle git',s=>s.bg=='deniz'&&s.ayk=='ayk_sandalet'],['Beş makyajı birden yap',s=>Object.keys(MAK).every(k=>s.m[k])],['Saçı pembe, mor ya da maviye boya',s=>['Pembe','Mor','Mavi'].includes(REN[s.sac][s.r[s.sac]||0]?.n)],['Kendi ördüğün bir parçayı giydir',s=>dolap.some(i=>orguVar(s,i))],['Fotoğraftan aldığın bir parçayı giydir',s=>s.kes.length>0||[...giyili(s)].some(n=>s.ov[n]?.f)],['Albüme üç kombin ekle',()=>album.length>=3],['Bere, atkı ve eldiveni birlikte giydir',s=>!!(s.ov.bere&&s.ov.atki&&s.ov.eldiven)]];
+const GOREV=[['Balo salonunda balo elbisesi giydir',s=>s.bg=='balo'&&s.elb=='elb_balo'],['Kış kombini yap: kaban ve kürklü çizme',s=>!s.elb&&s.ust=='ust_kaban'&&s.ayk=='ayk_kis'],['Parkta papatyalı bir şey giydir',s=>s.bg=='park'&&giyili(s).some(n=>['ust_hirka','elb_yazlik'].includes(n))],['Deniz kenarına sandaletle git',s=>s.bg=='deniz'&&s.ayk=='ayk_sandalet'],['Beş makyajı birden yap',s=>Object.keys(MAK).every(k=>s.m[k])],['Saçı pembe, mor ya da maviye boya',s=>['Pembe','Mor','Mavi'].includes(REN[s.sac][s.r[s.sac]||0]?.n)],['Kendi ördüğün bir parçayı giydir',s=>dolap.some(i=>orguVar(s,i))],['Sevdiğin bir görselden kıyafet yap',s=>s.kes.length>0||[...giyili(s)].some(n=>s.ov[n]?.f||s.ov[n]?.t)],['Albüme üç kombin ekle',()=>album.length>=3],['Bere, atkı ve eldiveni birlikte giydir',s=>!!(s.ov.bere&&s.ov.atki&&s.ov.eldiven)]];
 const gorevBak=()=>{GOREV.forEach(([t,f],i)=>{if(!done.includes(i)&&f(S)){done.push(i);say('Görev tamam: '+t,3400);isilti(24);save();if(tab=='gorev')panel()}})};
 const cek=()=>{const e=mk(320,480),g=e.getContext('2d'),f=$('bi');if(V.bg[S.bg]&&f.complete&&f.naturalWidth)g.drawImage(f,0,0,320,480);else{const q=g.createLinearGradient(0,0,0,480);q.addColorStop(0,'#fbbfcc');q.addColorStop(1,'#f69db3');g.fillStyle=q;g.fillRect(0,0,320,480)}g.imageSmoothingQuality='high';const h=430;g.drawImage(cv,160-h*W/H/2,36,h*W/H,h);
  album.unshift({s:clone(S),i:e.toDataURL('image/webp',.82)});if(album.length>24)album.length=24;save();const b=document.createElement('div');b.style.cssText='position:absolute;inset:0;background:#fff;pointer-events:none;transition:opacity .5s';$('stage').append(b);requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.opacity=0));setTimeout(()=>b.remove(),700);say('Albüme eklendi');if(tab=='album')panel();gorevBak()};
@@ -289,12 +346,12 @@ $('gus').onclick=()=>$('gu').close();$('gui').onclick=()=>{if(!window.Uygulama)r
 
 /* ---------- panel ---------- */
 const TB=[['karakter','Karakter'],['makyaj','Makyaj'],['kiyafet','Kıyafet'],['orgu','Örgü'],['sahne','Sahne'],['gorev','Görev'],['album','Albüm']];
-const KB=[['ust','Üst'],['alt','Alt'],['elb','Elbise'],['ayak','Ayakkabı'],['foto','Fotoğraftan'],['orgum','Ördüklerim']];
+const KB=[['ust','Üst'],['alt','Alt'],['elb','Elbise'],['ayak','Ayakkabı'],['foto','Görselden'],['orgum','Ördüklerim']];
 let ON=[];const on=f=>(ON.push(f),`data-i="${ON.length-1}"`);
 const kart=(ns,sel,f)=>`<div class="gr">${ns.map(n=>`<button ${on(()=>act(s=>f(s,n)))} aria-pressed="${!!sel(n)}"><canvas data-t="${n}" width="220" height="220"></canvas>${AD[n]||'Çıplak ayak'}</button>`).join('')}</div>`;
 const renk=(l,sel,f)=>`<div class="sw">${l.map((o,i)=>`<button ${on(()=>act(s=>f(s,i)))} style="background:${o.s}" aria-label="${o.n}" title="${o.n}" aria-pressed="${sel==i}"></button>`).join('')}</div>`;
 const pl=(a,sel,f)=>`<div class="pl">${a.map(([k,n])=>`<button ${on(()=>f(k))} aria-pressed="${k==sel}">${n}</button>`).join('')}</div>`;
-const rk=n=>{const o=S.ov[n];return `<h2>${AD[n]} rengi</h2>`+(o?`<p>${o.f?'Üstünde fotoğraftan aldığın kumaş var.':'Üstünde ördüğün desen var.'} Renk seçersen çizimin kendisine döner.</p>`:'')+renk(REN[n],o?-1:S.r[n]||0,(s,i)=>{s.r[n]=i;delete s.ov[n]})};
+const rk=n=>{const o=S.ov[n];return `<h2>${AD[n]} rengi</h2>`+(o?`<p>${o.t?'Üstünde seçtiğin görsel var.':o.f?'Üstünde fotoğraftan aldığın kumaş var.':'Üstünde ördüğün desen var.'} Renk seçersen çizimin kendisine döner.</p>`:'')+renk(REN[n],o?-1:S.r[n]||0,(s,i)=>{s.r[n]=i;delete s.ov[n]})};
 const P={
  karakter:()=>'<h2>Saç modeli</h2>'+kart(SAC,n=>S.sac==n,(s,n)=>s.sac=n)+rk(S.sac)+'<h2>Ten rengi</h2>'+renk(TEN,S.ten,(s,i)=>s.ten=i)+'<h2>Göz rengi</h2>'+renk(GOZ,S.goz,(s,i)=>s.goz=i),
  makyaj:()=>'<h2>Hazır makyajlar</h2><div class="pl">'+HAZIR.map(([n,m])=>`<button ${on(()=>act(s=>s.m={...m}))} aria-pressed="${JSON.stringify(m)==JSON.stringify(S.m)}">${n}</button>`).join('')+'</div><h2>Yoğunluk</h2>'+pl([[1,'Hafif'],[2,'Orta'],[3,'Yoğun']],S.g,v=>act(s=>s.g=v))+Object.entries(MAK).map(([k,[n,l]])=>`<h2>${n}</h2><div class="sw"><button class="yok" ${on(()=>act(s=>{delete s.m[k]}))} aria-label="${n} yok" aria-pressed="${!S.m[k]}">Yok</button>${l.map((r,i)=>`<button ${on(()=>act(s=>{s.m[k]=i+1}))} style="background:${r}" aria-label="${n} ${i+1}" aria-pressed="${S.m[k]==i+1}"></button>`).join('')}</div>`).join(''),
@@ -302,8 +359,12 @@ const P={
  alt:()=>{const g=!S.elb&&!kesT(S,'alt','elbise');return '<h2>Etek, pantolon ve şort</h2>'+kart(ALT,n=>g&&S.alt==n,giy.alt)+(g?rk(S.alt):'')},
  elb:()=>'<h2>Elbiseler</h2>'+kart(ELB,n=>S.elb==n,giy.elb)+(S.elb?rk(S.elb):''),
  ayak:()=>{const b=S.elb=='elb_balo',f=s=>{if(b)s.elb=0};return (b?'<p>Balo elbisesi ayakları kapatıyor. Ayakkabı seçince üst ve etek geri gelir.</p>':'')+'<h2>Ayakkabı</h2>'+kart([...AYK,'ayak'],n=>(S.ayk||'ayak')==n,(s,n)=>{s.ayk=n=='ayak'?0:n;f(s)})+(S.ayk?rk(S.ayk):'')+'<h2>Çorap</h2>'+kart(['corap'],()=>S.cor,s=>{s.cor=s.cor?0:1;f(s)})+(S.cor?rk('corap'):'')},
- foto:()=>{const A=Object.entries(foto).filter(([,f])=>!f.x),kr=(id,f,sel,fn)=>`<div><button ${on(fn)} aria-pressed="${!!sel}"><img class="${f.k=='kes'?'ic':''}" src="${f.src}" alt="">${f.k=='kes'?CT[f.t][0]:'Kumaş'}</button><button class="sil" ${on(()=>fotoSil(id))}>Sil</button></div>`,K=A.filter(([,f])=>f.k=='kes'),U=A.filter(([,f])=>f.k=='kumas'),k=S.kes.find(k=>k.id==selK),sl=(n,l,a,b,st)=>`<div class="sl"><label for="k-${n}">${l}</label><input type="range" id="k-${n}" data-k="${n}" min="${a}" max="${b}" step="${st}" value="${k[n]}"></div>`;
-  return `<h2>Beğendiğin kıyafeti giydir</h2><p>Pinterest’te beğendiğin görseli indir ya da ekran görüntüsünü al, sonra buradan yükle. Kıyafeti kesip giydirebilir ya da kumaşını alıp oyundaki bir modele geçirebilirsin.</p><div class="pl"><label class="go">Fotoğraf yükle<input type="file" id="f-up" accept="image/*"></label></div>`
+ foto:()=>{const A=Object.entries(foto).filter(([,f])=>!f.x),kr=(id,f,sel,fn)=>`<div><button ${on(fn)} aria-pressed="${!!sel}"><img class="${f.k=='kes'?'ic':''}" src="${f.src}" alt="">${f.k=='kes'?CT[f.t][0]:'Kumaş'}</button><button class="sil" ${on(()=>fotoSil(id))}>Sil</button></div>`,K=A.filter(([,f])=>f.k=='kes'),U=A.filter(([,f])=>f.k=='kumas'),B=A.filter(([,f])=>f.k=='tablo'),to=giyik(S,tN)&&S.ov[tN]?.t?S.ov[tN]:null,k=S.kes.find(k=>k.id==selK),sl=(n,l,a,b,st)=>`<div class="sl"><label for="k-${n}">${l}</label><input type="range" id="k-${n}" data-k="${n}" min="${a}" max="${b}" step="${st}" value="${k[n]}"></div>`;
+  if(B.length&&!B.some(([i])=>i==tId))tId=to?to.t:B[B.length-1][0];
+  return `<h2>Sevdiğin görselden kıyafet yap</h2><p>Bir tablo, fotoğraf ya da çizim seç. Kazağın deseni olarak örülür, diğer kıyafetlere basılır.</p><div class="pl"><label class="go">Görsel seç<input type="file" id="f-up" accept="image/*"></label></div>`
+  +(to?`<h2>Yerini ayarla</h2><p>Görseli karakterin üstünde parmağınla kaydır.</p><div class="sl"><label for="t-z">Büyüklük</label><input type="range" id="t-z" data-z="1" min="0.5" max="3" step="0.02" value="${to.z||1}"></div><div class="pl"><button ${on(()=>act(s=>Object.assign(s.ov[tN],{x:0,y:0,z:1})))}>Ortala</button>${YER[tN].ilmek?`<button ${on(()=>act(s=>{delete s.ov[tN].d}))} aria-pressed="${!to.d}">Örgü</button><button ${on(()=>act(s=>{s.ov[tN].d=1}))} aria-pressed="${!!to.d}">Baskı</button>`:''}</div>`:'')
+  +(B.length?'<h2>Görsellerin</h2><div class="gr">'+B.map(([id,f])=>`<div><button ${on(()=>act(s=>{if(to&&to.t==id)delete s.ov[tN];else tabloGiy(s,id,tN)}))} aria-pressed="${!!(to&&to.t==id)}"><img src="${f.src}" alt="">${to&&to.t==id?'Çıkar':'Giydir'}</button><button class="sil" ${on(()=>fotoSil(id))}>Sil</button></div>`).join('')+'</div><h2>Hangi kıyafet olsun?</h2>'+pl(FSL,fSlot,v=>{fSlot=v;panel()})+'<div style="margin-top:10px">'+kart({ust:UST,alt:ALT,elb:ELB}[fSlot],n=>giyik(S,n)&&S.ov[n]?.t,(s,n)=>tabloGiy(s,tId,n))+'</div>':'')
+  +'<h2>Fotoğraftaki parçayı kes</h2><p>Bir kıyafetin çevresini parmağınla çizip kesebilir ya da küçük tekrar eden desen alabilirsin.</p><div class="pl"><label>Fotoğraftan kes<input type="file" id="f-kes" accept="image/*"></label></div>'
   +(K.length?'<h2>Kestiklerin</h2><div class="gr">'+K.map(([id,f])=>kr(id,f,S.kes.some(k=>k.id==id),()=>{selK=id;act(s=>kesGiy(s,id))})).join('')+'</div>':'')+(k?'<h2>Yerine oturt</h2><p>Parçayı karakterin üstünde parmağınla sürükle.</p>'+sl('s','Boyut',.4,2,.01)+sl('e','Uzunluk',.6,1.6,.01)+sl('r','Döndür',-45,45,1):'')
   +(U.length?'<h2>Kumaşların</h2><p>Önce nereye giydireceğini seç, sonra kumaşa dokun.</p>'+pl(FSL,fSlot,v=>{fSlot=v;panel()})+'<div class="gr" style="margin-top:10px">'+U.map(([id,f])=>kr(id,f,S.ov[S[fSlot]]?.f==id,()=>act(s=>kumGiy(s,id,fSlot)))).join('')+'</div>'+(S.ov[S[fSlot]]?.f?'<h2>Desen boyu</h2>'+pl([[60,'Küçük'],[110,'Orta'],[200,'Büyük']],S.ov[S[fSlot]].z,v=>act(s=>s.ov[s[fSlot]].z=v)):''):'')},
  orgum:()=>dolap.length?'<h2>Kendi ördüklerin</h2><div class="gr">'+dolap.map((i,n)=>`<div><button ${on(()=>act(s=>orguGiy(s,i)))} aria-pressed="${orguVar(S,i)}"><canvas data-o="${n}" width="220" height="220"></canvas>${KT[i.t][0]}</button><button class="sil" ${on(()=>{dolap.splice(n,1);for(const k in S.ov)if(S.ov[k].id==i.id)delete S.ov[k];all()})}>Sil</button></div>`).join('')+'</div>':'<h2>Dolabın boş</h2><p>Kendi kazağını, eteğini, bereni, atkını ya da eldivenini örünce burada durur.</p>'+pl([['orgu','Örmeye başla']],'',()=>git('orgu')),
@@ -324,8 +385,8 @@ const panel=()=>{ON=[];const v=tab=='kiyafet'?alt:tab;$('tb').innerHTML=TB.map((
 const git=(k,a)=>{tab=k;if(a)alt=a;sahne();panel();$('bd').scrollTop=0};
 $('pn').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=b.dataset.i,l=b.getAttribute('aria-label');ON[i]();const y=$('pn').querySelector(`[data-i="${i}"]`);if(y&&y.getAttribute('aria-label')==l)y.focus({preventScroll:true})});
 let ks=false;
-$('pn').addEventListener('input',e=>{const a=e.target.dataset.k,k=S.kes.find(k=>k.id==selK);if(!a||!k)return;if(!ks){push();ks=true}k[a]=+e.target.value;ciz(G,S)});
-$('pn').addEventListener('change',e=>{const t=e.target;if(t.dataset.k){ks=false;all()}if(t.dataset.c){dr.c[t.dataset.c]=t.value;if(dr.p>=KT[dr.t][2])dr.p=0;save();orguMasa();panel()}if(t.id=='f-up'&&t.files[0]){openPhoto(t.files[0]);t.value=''}});
+$('pn').addEventListener('input',e=>{if(e.target.dataset.z&&S.ov[tN]?.t){if(!ks){push();ks=true}S.ov[tN].z=+e.target.value;tCiz();return}const a=e.target.dataset.k,k=S.kes.find(k=>k.id==selK);if(!a||!k)return;if(!ks){push();ks=true}k[a]=+e.target.value;ciz(G,S)});
+$('pn').addEventListener('change',e=>{const t=e.target;if(t.dataset.k||t.dataset.z){ks=false;all()}if(t.dataset.c){dr.c[t.dataset.c]=t.value;if(dr.p>=KT[dr.t][2])dr.p=0;save();orguMasa();panel()}if(t.id=='f-up'&&t.files[0]){tabloAl(t.files[0]);t.value=''}if(t.id=='f-kes'&&t.files[0]){openPhoto(t.files[0]);t.value=''}});
 $('ge').onclick=()=>{if(hist.length){S=norm(JSON.parse(hist.pop()));all()}};$('fo').onclick=cek;
 const R=a=>a[Math.random()*a.length|0],ri=n=>Math.random()*n|0;
 $('ra').onclick=()=>{if(tab=='orgu')tab='kiyafet';act(s=>{s.sac=R(SAC);s.ust=R(UST);s.alt=R(ALT);s.elb=Math.random()<.3?R(ELB):0;s.cor=Math.random()<.3?1:0;s.ayk=R(AYK);s.kes=[];s.ov={};s.r={};for(const k in REN)s.r[k]=Math.random()<.4?0:ri(REN[k].length);s.goz=ri(GOZ.length);s.bg=R(Object.keys(BG));s.m={...R(HAZIR)[1]}})};
